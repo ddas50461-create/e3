@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EFOOTBALL SUPER LEAGUE</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:#0f2027;
+color:white;
+display:flex;
+justify-content:center;
+}
+.app{
+width:100%;
+max-width:420px;
+background:#1c1c1c;
+min-height:100vh;
+padding-bottom:40px;
+}
+.header{
+background:#00ffd5;
+color:black;
+padding:15px;
+text-align:center;
+font-weight:bold;
+font-size:20px;
+}
+.card{
+margin:15px;
+padding:15px;
+background:#111;
+border-radius:12px;
+}
+button{
+padding:8px 12px;
+border:none;
+border-radius:6px;
+background:#00ffd5;
+font-weight:bold;
+cursor:pointer;
+margin-top:5px;
+width:100%;
+}
+input{
+width:100%;
+padding:8px;
+margin-top:5px;
+border-radius:5px;
+border:none;
+text-align:center;
+}
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:10px;
+font-size:13px;
+}
+th,td{
+border-bottom:1px solid #333;
+padding:4px;
+text-align:center;
+}
+.hidden{display:none;}
+.history{font-size:12px;margin-top:5px;}
+.logout{
+background:#ff4444;
+color:white;
+}
+.reset{
+background:#ffaa00;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<div class="header">🏆 EFOOTBALL SUPER LEAGUE</div>
+
+<!-- LOGIN -->
+<div class="card" id="loginCard">
+<h3>🔐 Admin Giriş</h3>
+<input type="password" id="adminPass" placeholder="Şifre">
+<button onclick="adminLogin()">Giriş</button>
+<p id="adminStatus"></p>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="card hidden" id="adminPanel">
+<h3>⚙ Maç Sonucu Gir</h3>
+<p id="currentMatch"></p>
+<input type="number" id="homeScore" placeholder="Ev Sahibi Gol">
+<input type="number" id="awayScore" placeholder="Deplasman Gol">
+<button onclick="saveMatch()">Kaydet</button>
+<button class="reset" onclick="resetSeason()">Sezonu Sıfırla</button>
+<button class="logout" onclick="logout()">Çıkış Yap</button>
+</div>
+
+<div class="card">
+<h3>📅 Hafta: <span id="weekNumber"></span></h3>
+<div id="fixture"></div>
+</div>
+
+<div class="card">
+<h3>📊 Puan Durumu</h3>
+<div id="table"></div>
+</div>
+
+<div class="card">
+<h3>🕘 Geçmiş Maçlar</h3>
+<div id="history"></div>
+</div>
+
+</div>
+
+<script>
+
+const ADMIN_PASSWORD="33";
+const teams=["BAHRİ","YİĞİT","EGE","ENES","ARDA","BERAT"];
+
+let fixtures=[];
+let week=parseInt(localStorage.getItem("week"))||0;
+let historyData=JSON.parse(localStorage.getItem("history"))||[];
+let tableData=JSON.parse(localStorage.getItem("tableData"))||{};
+
+/* ADMIN LOGIN */
+function adminLogin(){
+let p=document.getElementById("adminPass").value;
+if(p===ADMIN_PASSWORD){
+document.getElementById("loginCard").classList.add("hidden");
+document.getElementById("adminPanel").classList.remove("hidden");
+}else{
+document.getElementById("adminStatus").innerText="Yanlış Şifre ❌";
+}
+}
+
+function logout(){
+document.getElementById("loginCard").classList.remove("hidden");
+document.getElementById("adminPanel").classList.add("hidden");
+document.getElementById("adminPass").value="";
+}
+
+/* PUAN TABLOSU BAŞLAT */
+teams.forEach(t=>{
+if(!tableData[t]){
+tableData[t]={P:0,W:0,D:0,L:0,GF:0,GA:0,PTS:0};
+}
+});
+
+/* FİKSTÜR */
+function generateFixture(){
+let temp=[];
+for(let i=0;i<teams.length;i++){
+for(let j=i+1;j<teams.length;j++){
+temp.push([teams[i],teams[j]]);
+temp.push([teams[j],teams[i]]);
+}
+}
+return temp;
+}
+fixtures=generateFixture();
+
+/* HAFTA GÖSTER */
+function showWeek(){
+document.getElementById("weekNumber").innerText=week+1;
+if(fixtures[week]){
+let home=fixtures[week][0];
+let away=fixtures[week][1];
+document.getElementById("fixture").innerText=home+" vs "+away;
+document.getElementById("currentMatch").innerText=home+" vs "+away;
+}else{
+document.getElementById("fixture").innerText="Sezon Bitti 🏁";
+document.getElementById("currentMatch").innerText="";
+}
+}
+showWeek();
+
+/* MAÇ KAYDET */
+function saveMatch(){
+if(!fixtures[week]) return;
+
+let home=fixtures[week][0];
+let away=fixtures[week][1];
+
+let h=parseInt(homeScore.value);
+let a=parseInt(awayScore.value);
+if(isNaN(h)||isNaN(a)) return;
+
+tableData[home].P++;
+tableData[away].P++;
+tableData[home].GF+=h;
+tableData[home].GA+=a;
+tableData[away].GF+=a;
+tableData[away].GA+=h;
+
+if(h>a){
+tableData[home].W++;
+tableData[home].PTS+=3;
+tableData[away].L++;
+}else if(h<a){
+tableData[away].W++;
+tableData[away].PTS+=3;
+tableData[home].L++;
+}else{
+tableData[home].D++;
+tableData[away].D++;
+tableData[home].PTS+=1;
+tableData[away].PTS+=1;
+}
+
+historyData.push("Hafta "+(week+1)+" → "+home+" "+h+" - "+a+" "+away);
+
+localStorage.setItem("history",JSON.stringify(historyData));
+localStorage.setItem("tableData",JSON.stringify(tableData));
+
+week++;
+localStorage.setItem("week",week);
+
+homeScore.value="";
+awayScore.value="";
+
+updateTable();
+showHistory();
+showWeek();
+}
+
+/* TABLO */
+function updateTable(){
+let sorted=Object.keys(tableData).sort((a,b)=>{
+if(tableData[b].PTS!==tableData[a].PTS)
+return tableData[b].PTS-tableData[a].PTS;
+return (tableData[b].GF-tableData[b].GA) -
+(tableData[a].GF-tableData[a].GA);
+});
+
+let html="<table><tr><th>Takım</th><th>O</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>PTS</th></tr>";
+
+sorted.forEach(t=>{
+html+="<tr><td>"+t+"</td><td>"+tableData[t].P+"</td><td>"+tableData[t].W+"</td><td>"+tableData[t].D+"</td><td>"+tableData[t].L+"</td><td>"+tableData[t].GF+"</td><td>"+tableData[t].GA+"</td><td>"+tableData[t].PTS+"</td></tr>";
+});
+html+="</table>";
+table.innerHTML=html;
+}
+updateTable();
+
+/* GEÇMİŞ */
+function showHistory(){
+let html="";
+historyData.slice().reverse().forEach(m=>{
+html+="<div class='history'>"+m+"</div>";
+});
+history.innerHTML=html;
+}
+showHistory();
+
+/* SEZON SIFIRLA */
+function resetSeason(){
+if(confirm("Sezon sıfırlansın mı?")){
+localStorage.clear();
+location.reload();
+}
+}
+
+</script>
+
+</body>
+</html>
